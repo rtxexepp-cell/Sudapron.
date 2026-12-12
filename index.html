@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ross</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500&family=Noto+Serif+Thai:wght@300;400&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{min-height:100vh;min-height:100dvh;overflow-x:hidden;font-family:'Noto Serif Thai',serif;color:#eaf4ff;text-align:center;
+ background:radial-gradient(ellipse at 50% 62%,#2a5a9c 0,#14295a 30%,transparent 65%),linear-gradient(#050b22,#0b1a45 60%,#191970);
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:max(20px,env(safe-area-inset-top)) 12px 20px}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+header,main,footer{position:relative}
+h1{font:italic 500 clamp(2.2rem,9vw,4.2rem)/1.15 'Cormorant Garamond',serif;text-shadow:0 0 24px #7fc4ff99}
+header p,footer{font-weight:300;font-size:clamp(.8rem,3.5vw,1.05rem);color:#bcd9f7;line-height:1.8}
+main{display:flex;justify-content:center;align-items:flex-end;gap:0;width:100%}
+.rose{background:none;border:0;cursor:pointer;width:min(46vw,300px,37vh);border-radius:40%;-webkit-tap-highlight-color:transparent;animation:appear 1.8s ease both;transition:filter .4s,scale .4s}
+.rose:nth-child(2){animation-delay:.5s}
+.rose:hover,.rose:focus-visible{scale:1.04;filter:drop-shadow(0 0 22px #8fd0ff)}
+.rose:focus-visible{outline:2px solid #bfe3ff}
+.rose svg{width:100%;display:block;overflow:visible;transform-origin:100% 75%;animation:sway 6s ease-in-out infinite}
+.rose:nth-child(2) svg{transform-origin:0 75%;animation-delay:-2.5s;animation-duration:7s}
+.shine{animation:shine 4s ease-in-out infinite}
+.spark{animation:tw 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes appear{from{opacity:0;transform:translateY(40px) scale(.85);filter:blur(10px)}}
+@keyframes sway{0%,100%{rotate:-1.2deg}50%{rotate:1.2deg}}
+@keyframes shine{0%,100%{opacity:.15}50%{opacity:.9}}
+@keyframes tw{0%,100%{opacity:0;scale:.3}50%{opacity:1;scale:1}}
+.modal{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:#030820b3;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);opacity:0;visibility:hidden;transition:.45s}
+.modal.open{opacity:1;visibility:visible}
+.card{position:relative;width:min(440px,100%);max-height:92dvh;overflow:auto;padding:14px 14px 22px;border-radius:28px;background:linear-gradient(145deg,#ffffff2e,#7fb8ff14);border:1px solid #ffffff44;box-shadow:0 20px 70px #0008,0 0 40px #5aa9ff44;transform:translateY(30px) scale(.9);transition:transform .45s cubic-bezier(.2,.9,.3,1.2)}
+.open .card{transform:none}
+.card img,.ph{width:100%;height:min(58dvh,460px);object-fit:cover;border-radius:18px;display:block}
+.ph{display:grid;place-content:center;border:1px dashed #9cd0ff;padding:20px}
+.card p{margin:18px 8px 0;line-height:2;font-weight:300}
+.x{position:absolute;top:22px;right:22px;width:46px;height:46px;border-radius:50%;border:1px solid #fff7;background:#0a1640cc;color:#fff;font-size:22px;cursor:pointer}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<header><h1>RaK na Rak mak makk</h1><p>ดอกไม้มอบให้อ้วนนนนน</p></header>
+<main>
+ <button class="rose" data-i="0" aria-label="เปิดกุหลาบสีน้ำเงินคริสตัล"></button>
+ <button class="rose" data-i="1" aria-label="เปิดกุหลาบสีฟ้าอ่อน"></button>
+</main>
+<footer>แตะที่ดอกกุหลาบบบ</footer>
+<div class="modal" role="dialog" aria-modal="true" aria-label="ของขวัญจากดอกกุหลาบ">
+ <div class="card">
+  <button class="x" aria-label="ปิด">✕</button>
+  <img alt="รูปภาพพิเศษ"><div class="ph" hidden></div>
+  <p></p>
+ </div>
+</div>
+<script>
+// ===== เปลี่ยนรูปและข้อความได้ตรงนี้ =====
+const GIFTS=[
+ {src:"a",text:"ตั้งแต่วันนั้นนเบยยดีใจมากกที่ได้เจอเธอในทุกๆๆวันนมีเธอในทุกๆวันน🐰"},
+ {src:"b",text:"อยากจะขอบคุณที่เข้ามาเป็นส่วนหนึ่งในชีวิตเค้านะะอ้วนนนน อยากให้จับมือกันไว้แน่นๆๆเบยยยนะะะ😺"}
+];
+
+// ===== วาดดอกกุหลาบ =====
+function rose(i){
+ const crystal=i===0, id='g'+i;
+ const [light,mid,dark,edge]=crystal?['#d9f6ff','#2f86ff','#082a9e','#c8f1ff']:['#f4fbff','#9fd4f7','#4b8fd0','#ffffff'];
+ const op=crystal?.78:1;
+ const P=(d,f,extra='')=>`<path d="${d}" fill="url(#${id}${f})" fill-opacity="${op}" stroke="${edge}" stroke-width="${crystal?1:.6}" stroke-opacity=".75" ${extra}/>`;
+ const grad=(n,a,b,y1,y2)=>`<linearGradient id="${id}${n}" x1="0" y1="${y1}" x2=".3" y2="${y2}"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+ const leaf=(x,y,r,s)=>`<g transform="translate(${x} ${y}) rotate(${r}) scale(${s})"><path d="M0 0C12-24 42-28 66-4C45 20 16 22 0 0Z" fill="url(#${id}l)"/><path d="M0 0Q32-4 63-4M16-2l13-12M30-3l13-11M22-2l13 11M38-3l12 9" stroke="#8fd0b8" stroke-width=".8" fill="none" opacity=".7"/></g>`;
+ let s=`<svg viewBox="0 0 200 340" aria-hidden="true"><defs>${grad('a',light,mid,0,1)}${grad('b',mid,dark,0,1)}${grad('c',light,dark,0,1)}${grad('l','#4ea98c','#0d3f46',0,1)}</defs>
+ <g ${crystal?'':'transform="matrix(-1 0 0 1 200 0)"'}>
+ <path d="M100 135C100 210 170 225 200 255S280 310 270 345" stroke="${crystal?'#2b6b68':'#3d8f72'}" stroke-width="7" fill="none" stroke-linecap="round"/>
+ <path d="M166 232c30-22 62 2 46 22s-42 4-28-10s28 0 16 7M224 282c-34 2-48 34-24 42s34-20 16-24s-22 14-9 13" stroke="#4ea98c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+ ${leaf(139,212,165,.95)}${leaf(128,200,-35,.8)}${leaf(250,308,-25,.8)}
+ </g>
+ <path d="M100 150Q62 148 46 172Q78 170 92 152Q92 180 100 190Q110 175 108 153Q126 170 156 166Q136 144 100 150Z" fill="url(#${id}l)"/>`;
+ // กลีบหลังและกลีบนอก
+ s+=P('M100 30C62 14 34 48 46 90L100 112L154 90C168 48 136 14 100 30Z','b');
+ s+=P('M62 45C22 40 10 82 34 116Q55 140 100 138L80 80Z','a');
+ s+=P('M138 45C178 40 192 80 167 116Q146 142 100 138L120 80Z','c');
+ // กลีบกลาง
+ s+=P('M100 38C74 30 55 52 58 82Q100 108 142 82C146 52 126 30 100 38Z','a');
+ // ใจกลางดอกแบบวนก้นหอย
+ s+=P('M70 66C72 44 112 36 128 58C138 82 116 100 94 96C76 92 70 80 70 66Z','b');
+ s+=P('M80 70C80 48 116 46 120 68C122 88 92 92 84 76C96 84 112 76 108 66C102 54 86 58 80 70Z','a');
+ s+=P('M91 68C92 56 110 56 110 68C106 63 98 64 96 74C93 74 91 72 91 68Z','c');
+ // กลีบหน้าโอบดอก
+ s+=P('M52 70C50 104 70 122 112 112Q132 104 146 76C158 122 134 150 100 150C62 150 40 116 52 70Z','a');
+ s+=P('M32 90C28 132 62 160 104 155Q122 150 132 130C96 138 56 124 32 90Z','c');
+ s+=P('M169 88C176 130 146 157 104 155Q82 150 72 132C112 138 146 122 169 88Z','a');
+ // แสงสะท้อนบนกลีบ
+ s+=`<g class="shine" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M42 105Q55 135 88 146M62 90Q68 112 92 118M72 38Q86 30 98 37M160 98Q154 122 138 136"/></g>`;
+ if(crystal)s+=`<path d="M46 90L82 126L100 150L122 122L160 98M58 82L82 126L122 122L142 82M100 30L86 45M34 116L62 110" stroke="#e8fbff" stroke-width=".6" fill="none" opacity=".55"/>`;
+ [[42,58],[150,48],[168,108],[66,130],[118,34],[126,126]].slice(0,crystal?6:3).forEach(([x,y],k)=>
+  s+=`<path class="spark" style="animation-delay:${k*.4}s" d="M${x} ${y-9}Q${x} ${y} ${x+9} ${y}Q${x} ${y} ${x} ${y+9}Q${x} ${y} ${x-9} ${y}Q${x} ${y} ${x} ${y-9}Z" fill="#fff"/>`);
+ return s+'</svg>';
+}
+
+// ===== Modal =====
+const modal=document.querySelector('.modal'), img=modal.querySelector('img'), ph=modal.querySelector('.ph'),
+ caption=modal.querySelector('p'), closeBtn=modal.querySelector('.x');
+let opener;
+function openGift(i){
+ const g=GIFTS[i];
+ // ลองชื่อไฟล์ตามที่ตั้งไว้ ถ้าไม่เจอจะลองเติมนามสกุลให้
+ const list=[g.src,...['.jpg','.jpeg','.png','.webp','.JPG'].map(e=>g.src+e)];
+ img.hidden=false; ph.hidden=true;
+ img.onerror=()=>{
+  if(list.length){img.src=list.shift();return}
+  img.hidden=true; ph.hidden=false;
+  ph.textContent=`ยังไม่พบรูป "${g.src}" — วางไฟล์ ${g.src}.jpg ไว้โฟลเดอร์เดียวกับ index.html`;
+ };
+ img.src=list.shift();
+ caption.textContent=g.text;
+ modal.classList.add('open');
+ setTimeout(()=>closeBtn.focus(),100);
+}
+function closeGift(){modal.classList.remove('open');opener?.focus()}
+document.querySelectorAll('.rose').forEach(b=>{
+ b.innerHTML=rose(+b.dataset.i);
+ b.addEventListener('click',()=>{opener=b;openGift(+b.dataset.i)});
+});
+closeBtn.addEventListener('click',closeGift);
+modal.addEventListener('click',e=>{if(e.target===modal)closeGift()});
+document.addEventListener('keydown',e=>{
+ if(!modal.classList.contains('open'))return;
+ if(e.key==='Escape')closeGift();
+ if(e.key==='Tab'){e.preventDefault();closeBtn.focus()}
+});
+
+// ===== ดาวกะพริบและละอองแสงลอยขึ้น =====
+const c=document.getElementById('sky'), x=c.getContext('2d'), R=Math.random;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const stars=Array.from({length:90},()=>({x:R(),y:R(),r:R()*1.3+.3,p:R()*6}));
+const dust=Array.from({length:45},()=>({x:R(),y:R(),r:R()*2+.8,v:R()*.0009+.0003,p:R()*6}));
+let W,H;
+function size(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);if(still)draw(0)}
+function dot(px,py,r,a,glow){x.globalAlpha=a;x.shadowBlur=glow;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
+function draw(t){
+ x.clearRect(0,0,W,H);x.fillStyle='#d6efff';x.shadowColor='#7fc8ff';
+ stars.forEach(s=>dot(s.x*W,s.y*H,s.r,.45+.4*Math.sin(t/1100+s.p),0));
+ dust.forEach(d=>{
+  if(!still){d.y-=d.v;if(d.y<-.02){d.y=1.02;d.x=R()}}
+  dot(d.x*W+Math.sin(t/1500+d.p)*14,d.y*H,d.r,.55,12);
+ });
+ if(!still)requestAnimationFrame(draw);
+}
+addEventListener('resize',size);size();if(!still)draw(0);
+</script>
+</body>
+</html>
